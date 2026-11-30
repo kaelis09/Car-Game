@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Гонки — мини-игра</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111827;color:#fff;font-family:system-ui,Arial;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.wrap{width:min(94vw,480px);text-align:center}.hud{display:flex;justify-content:space-between;margin:10px 4px;font-weight:800;font-size:18px}
+canvas{display:block;width:100%;height:auto;border:3px solid #334155;border-radius:16px;background:#222;margin:auto;touch-action:none}
+p{color:#cbd5e1;margin:8px}.controls{display:flex;justify-content:center;gap:22px;margin-top:12px}
+button{border:0;border-radius:14px;padding:12px 22px;background:#2563eb;color:white;font-size:20px;font-weight:bold;cursor:pointer;touch-action:manipulation;margin:5px}
+#left,#right{font-size:22px} .menu{position:absolute;inset:0;background:#101827ee;display:flex;align-items:center;justify-content:center;z-index:2}
+.menuBox{background:#1e293b;border:2px solid #475569;border-radius:20px;padding:25px;width:min(90vw,360px);box-shadow:0 12px 40px #0008}
+.menuBox h2{margin-top:0;font-size:30px}.menuBox button{display:block;width:100%;background:#2563eb}.menuBox button:first-of-type{background:#16a34a}
+#overlay{position:relative}.hidden{display:none!important}.hud span{color:#fbbf24}
+</style></head>
+<body><div class="wrap">
+<h1>🏎️ Гонки!</h1>
+<div class="hud"><span>🏆 <span id="score">0</span></span><span>🪙 <span id="coins">0</span></span><span>🚀 <span id="speed">1</span>x</span></div>
+<div id="overlay"><canvas id="game" width="400" height="600"></canvas>
+<div class="menu" id="menu"><div class="menuBox"><h2>🏁 ГОНКИ 🏁</h2><button onclick="startGame()">▶ Играть</button><button onclick="showSettings()">⚙ Настройки</button><button onclick="showAbout()">ℹ О игре</button><button onclick="exitGame()">🚪 Выйти</button></div></div>
+</div>
+<p>Управление: ← → или A D</p><div class="controls"><button id="left">⬅️</button><button id="right">➡️</button></div>
+<button onclick="openMenu()">Меню</button></div>
+<script>
+const c=document.getElementById('game'),ctx=c.getContext('2d'),scoreEl=document.getElementById('score'),speedEl=document.getElementById('speed'),coinEl=document.getElementById('coins'),menu=document.getElementById('menu');
+const W=c.width,H=c.height,lanes=[115,200,285];let player={lane:1,x:200,y:490},enemies=[],coins=[],score=0,coinCount=0,frame=0,running=false,roadOffset=0,settingsShown=false;
+function car(x,y,color){ctx.fillStyle=color;ctx.fillRect(x-18,y-35,36,70);ctx.fillStyle='#111';ctx.fillRect(x-13,y-25,26,18);ctx.fillRect(x-13,y+8,26,18);ctx.fillStyle='#fef3c7';ctx.fillRect(x-14,y-32,8,5);ctx.fillRect(x+6,y-32,8,5);ctx.fillStyle='#0f172a';ctx.fillRect(x-23,y-23,5,17);ctx.fillRect(x+18,y-23,5,17);ctx.fillRect(x-23,y+12,5,17);ctx.fillRect(x+18,y+12,5,17)}
+function drawCoin(x,y){ctx.beginPath();ctx.fillStyle='#facc15';ctx.strokeStyle='#f59e0b';ctx.lineWidth=4;ctx.arc(x,y,13,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff7ad';ctx.font='bold 15px Arial';ctx.textAlign='center';ctx.fillText('$',x,y+5)}
+function drawRoad(){ctx.fillStyle='#166534';ctx.fillRect(0,0,W,H);ctx.fillStyle='#374151';ctx.fillRect(55,0,290,H);ctx.fillStyle='#f8fafc';ctx.fillRect(55,0,5,H);ctx.fillRect(340,0,5,H);for(let x of [155,245])for(let y=-60+roadOffset;y<H;y+=100)ctx.fillRect(x-3,y,6,48)}
+function draw(){drawRoad();coins.forEach(o=>drawCoin(lanes[o.lane],o.y));enemies.forEach(e=>car(lanes[e.lane],e.y,e.color));car(lanes[player.lane],player.y,'#ef4444')}
+function end(){running=false;draw();ctx.fillStyle='rgba(0,0,0,.68)';ctx.fillRect(0,0,W,H);ctx.fillStyle='white';ctx.textAlign='center';ctx.font='bold 38px system-ui';ctx.fillText('💥 Авария!',W/2,260);ctx.font='24px system-ui';ctx.fillText('Счёт: '+score+'  🪙 '+coinCount,W/2,310);ctx.font='18px system-ui';ctx.fillText('Нажми «Меню»',W/2,360)}
+function tick(){if(!running)return;frame++;roadOffset=(roadOffset+5+Math.floor(score/100))%100;
+if(frame%48===0)enemies.push({lane:Math.floor(Math.random()*3),y:-50,color:['#eab308','#3b82f6','#a855f7','#f97316'][Math.floor(Math.random()*4)]});
+if(frame%85===0)coins.push({lane:Math.floor(Math.random()*3),y:-30});
+enemies.forEach(e=>e.y+=4+score/200);coins.forEach(o=>o.y+=4+score/200);enemies=enemies.filter(e=>e.y<H+60);coins=coins.filter(o=>o.y<H+30);
+for(let e of enemies)if(e.lane===player.lane&&e.y>player.y-55&&e.y<player.y+55){end();return}
+coins=coins.filter(o=>{if(o.lane===player.lane&&o.y>player.y-45&&o.y<player.y+45){coinCount++;coinEl.textContent=coinCount;return false}return true});
+if(frame%6===0)score++;scoreEl.textContent=score;speedEl.textContent=1+Math.floor(score/100);draw();requestAnimationFrame(tick)}
+function move(d){if(running)player.lane=Math.max(0,Math.min(2,player.lane+d))}
+document.addEventListener('keydown',e=>{if(['ArrowLeft','a','A'].includes(e.key))move(-1);if(['ArrowRight','d','D'].includes(e.key))move(1)});
+document.getElementById('left').onpointerdown=()=>move(-1);document.getElementById('right').onpointerdown=()=>move(1);
+function startGame(){menu.classList.add('hidden');score=0;frame=0;roadOffset=0;enemies=[];coins=[];player.lane=1;running=true;scoreEl.textContent='0';draw();requestAnimationFrame(tick)}
+function openMenu(){running=false;menu.classList.remove('hidden');menu.innerHTML='<div class="menuBox"><h2>🏁 ГОНКИ 🏁</h2><button onclick="startGame()">▶ Играть</button><button onclick="showSettings()">⚙ Настройки</button><button onclick="showAbout()">ℹ О игре</button><button onclick="exitGame()">🚪 Выйти</button></div>';draw()}
+function showSettings(){running=false;menu.classList.remove('hidden');menu.innerHTML='<div class="menuBox"><h2>⚙ Настройки</h2><p>Управление: ← → или A D, также кнопки на экране.</p><button onclick="openMenu()">Назад</button></div>'}
+function showAbout(){running=false;menu.classList.remove('hidden');menu.innerHTML='<div class="menuBox"><h2>ℹ О игре</h2><p>Уворачивайся от машин, набирай очки и собирай золотые монеты!</p><button onclick="openMenu()">Назад</button></div>'}
+function exitGame(){running=false;menu.classList.remove('hidden');menu.innerHTML='<div class="menuBox"><h2>👋 До встречи!</h2><p>Можно закрыть вкладку браузера.</p><button onclick="openMenu()">В меню</button></div>'}
+draw();
+</script></body></html>
